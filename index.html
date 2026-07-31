@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Gyroscope Readout</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #0b0d10;
+      color: #e8ecf1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+      box-sizing: border-box;
+      gap: 16px;
+    }
+    h1 {
+      font-size: 18px;
+      font-weight: 500;
+      margin: 0 0 8px;
+      color: #9aa4b2;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 70px 1fr auto;
+      align-items: baseline;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #14181d;
+      border: 1px solid #1f2630;
+      border-radius: 10px;
+    }
+    .label { color: #7f8a99; font-size: 14px; }
+    .value { font-size: 32px; font-variant-numeric: tabular-nums; }
+    .unit  { color: #7f8a99; font-size: 13px; }
+    .hint  { color: #7f8a99; font-size: 13px; line-height: 1.5; }
+    button {
+      appearance: none;
+      background: #2b6ef2;
+      color: white;
+      border: 0;
+      padding: 14px 18px;
+      font: inherit;
+      font-size: 15px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button[disabled] { background: #2a333f; color: #7f8a99; cursor: default; }
+    .status { color: #7f8a99; font-size: 13px; }
+    .status.err { color: #ff7a7a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Gyroscope readout</h1>
+
+    <div class="row">
+      <span class="label">alpha</span>
+      <span class="value" id="alpha">—</span>
+      <span class="unit">z / °</span>
+    </div>
+    <div class="row">
+      <span class="label">beta</span>
+      <span class="value" id="beta">—</span>
+      <span class="unit">x / °</span>
+    </div>
+    <div class="row">
+      <span class="label">gamma</span>
+      <span class="value" id="gamma">—</span>
+      <span class="unit">y / °</span>
+    </div>
+
+    <button id="enable">Enable motion sensors</button>
+    <p class="status" id="status">Open this page on a phone. On iOS you must tap the button above to grant motion access.</p>
+    <p class="hint">
+      alpha rotates around the screen-normal axis, beta tilts front/back, gamma tilts left/right.
+      Values update whenever the device reports new orientation samples.
+    </p>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v) => (v == null ? '—' : v.toFixed(1));
+
+    function onOrientation(e) {
+      $('alpha').textContent = fmt(e.alpha);
+      $('beta').textContent  = fmt(e.beta);
+      $('gamma').textContent = fmt(e.gamma);
+    }
+
+    function start() {
+      window.addEventListener('deviceorientation', onOrientation);
+      $('enable').disabled = true;
+      $('enable').textContent = 'Sensors enabled';
+      $('status').textContent = 'Listening for device orientation events…';
+      $('status').classList.remove('err');
+    }
+
+    async function requestPermission() {
+      const needs = typeof DeviceOrientationEvent !== 'undefined'
+        && typeof DeviceOrientationEvent.requestPermission === 'function';
+      if (!needs) { start(); return; }
+      try {
+        const state = await DeviceOrientationEvent.requestPermission();
+        if (state === 'granted') {
+          start();
+        } else {
+          $('status').textContent = 'Permission denied. Reload and try again.';
+          $('status').classList.add('err');
+        }
+      } catch (err) {
+        $('status').textContent = 'Error requesting permission: ' + err.message;
+        $('status').classList.add('err');
+      }
+    }
+
+    $('enable').addEventListener('click', requestPermission);
+
+    if (!('DeviceOrientationEvent' in window)) {
+      $('status').textContent = 'This browser does not expose DeviceOrientationEvent.';
+      $('status').classList.add('err');
+      $('enable').disabled = true;
+    }
+  </script>
+</body>
+</html>
